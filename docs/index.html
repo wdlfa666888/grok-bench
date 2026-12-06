@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>grok-bench — xAI Grok 4 Eval &amp; Grounding Workbench</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --surface: #141417;
+      --surface-elevated: #1b1b20;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --accent: #ffffff;
+      --accent-soft: rgba(255, 255, 255, 0.08);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --blue: #38bdf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(145deg, #1f1f24, #0e0e11);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.04em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 0 0 14px;
+    }
+
+    .control-row {
+      margin-bottom: 16px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-family: var(--mono);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .toggle-pill input {
+      accent-color: #ffffff;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .toggle-pill.active {
+      border-color: var(--text);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+
+    select, input[type="password"], input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--border-strong);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, opacity 0.15s, background 0.15s;
+    }
+
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--text);
+      color: #09090b;
+      border-color: var(--text);
+    }
+
+    .btn-secondary {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border);
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .metrics-section {
+      margin-bottom: 20px;
+    }
+
+    .chart-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 180px;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .bar-row { grid-template-columns: 82px 1fr; }
+      .bar-meta { grid-column: 1 / -1; }
+    }
+
+    .bar-track {
+      height: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #ffffff);
+      transition: width 0.3s ease;
+    }
+
+    .bar-meta {
+      text-align: right;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .model-name {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-pass { background: var(--green-soft); color: var(--green); }
+    .badge-fail { background: var(--red-soft); color: var(--red); }
+    .badge-demo { background: var(--accent-soft); color: var(--text-muted); }
+
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .telemetry div span {
+      display: block;
+      color: var(--text-dim);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .output-pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    .assertions-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .snippet-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+      border-radius: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">GB</div>
+        <div>
+          <h1>grok-bench</h1>
+          <p class="subtitle">Eval, server-tool grounding &amp; latency workbench for xAI Grok 4 Responses API</p>
+        </div>
+      </div>
+      <div class="status-pill" id="envStatus">
+        <span class="dot"></span>
+        <span id="envStatusText">Checking runtime...</span>
+      </div>
+    </header>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <div class="grid-top">
+      <section class="panel">
+        <h2 class="panel-title">Benchmark Configuration</h2>
+
+        <div class="control-row">
+          <span class="label">Models (Grok 4 Family)</span>
+          <div class="pill-group" id="modelSelector">
+            <label class="toggle-pill active">
+              <input type="checkbox" value="grok-4.7" checked /> grok-4.7
+            </label>
+            <label class="toggle-pill active">
+              <input type="checkbox" value="grok-4.6" checked /> grok-4.6
+            </label>
+            <label class="toggle-pill active">
+              <input type="checkbox" value="grok-4.5" checked /> grok-4.5
+            </label>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <span class="label">xAI Endpoint Region</span>
+          <div class="pill-group" id="regionSelector">
+            <label class="toggle-pill active">
+              <input type="radio" name="region" value="global" checked /> global (api.x.ai/v1)
+            </label>
+            <label class="toggle-pill">
+              <input type="radio" name="region" value="us" /> us (us.api.x.ai/v1)
+            </label>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <span class="label">Built-in Server Tools</span>
+          <div class="pill-group" id="toolSelector">
+            <label class="toggle-pill">
+              <input type="checkbox" value="web_search" /> web_search
+            </label>
+            <label class="toggle-pill">
+              <input type="checkbox" value="x_search" /> x_search
+            </label>
+            <label class="toggle-pill">
+              <input type="checkbox" value="code_interpreter" /> code_interpreter
+            </label>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <label class="label" for="presetSelect">Preset Benchmark Case</label>
+          <select id="presetSelect">
+            <option value="coding">Coding — TypeScript Token-Bucket Rate Limiter</option>
+            <option value="postgres">Database — PostgreSQL Composite Index Diagnosis</option>
+            <option value="json">Structured Output — JSON Security Code Review</option>
+            <option value="grounding">Grounding — xAI /v1/responses + Web &amp; X Search</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label class="label" for="promptInput">Prompt Input</label>
+          <textarea id="promptInput"></textarea>
+        </div>
+
+        <div class="control-row">
+          <label class="label" for="apiKeyInput">XAI_API_KEY (optional, kept in memory only for live runs)</label>
+          <input id="apiKeyInput" type="password" placeholder="xai-... (leave blank to use Demo Mode or server env XAI_API_KEY)" autocomplete="off" />
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="runDemoBtn" type="button">Run Demo Benchmark</button>
+          <button class="btn-secondary" id="runLiveBtn" type="button">Run Live (xAI API)</button>
+        </div>
+        <p class="hint">Demo mode runs deterministically offline with zero API key. Live mode calls <code>POST /v1/responses</code> via local server or direct browser fetch.</p>
+      </section>
+
+      <section class="panel">
+        <div class="snippet-tabs">
+          <h2 class="panel-title" style="margin:0;">Generated xAI API Snippet</h2>
+          <div class="tab-buttons">
+            <button type="button" class="tab-btn active" data-lang="curl">curl</button>
+            <button type="button" class="tab-btn" data-lang="python">Python</button>
+            <button type="button" class="tab-btn" data-lang="node">Node.js</button>
+            <button type="button" class="btn-ghost" id="copySnippetBtn">Copy</button>
+          </div>
+        </div>
+        <pre class="output-pre" id="snippetBox" style="max-height: 360px;"></pre>
+        <p class="hint">Synchronized with your selected primary model, region endpoint, tools, and prompt.</p>
+      </section>
+    </div>
+
+    <section class="panel metrics-section" id="chartPanel">
+      <h2 class="panel-title">Latency &amp; Token Telemetry Comparison</h2>
+      <div class="chart-box" id="chartBox"></div>
+    </section>
+
+    <section class="cards-grid" id="resultsGrid"></section>
+  </div>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        coding: {
+          tools: [],
+          prompt: "Write a TypeScript TokenBucketRateLimiter class with capacity, refillPerSecond, and an allow(cost = 1) method.",
+          assertions: [
+            { type: "contains", value: "TokenBucketRateLimiter" },
+            { type: "regex", pattern: "allow\\s*\\(" }
+          ]
+        },
+        postgres: {
+          tools: [],
+          prompt: "Diagnose why SELECT * FROM orders WHERE tenant_id = $1 AND status = 'open' ORDER BY created_at DESC LIMIT 50 is slow in PostgreSQL and provide the CREATE INDEX statement.",
+          assertions: [
+            { type: "contains", value: "CREATE INDEX" },
+            { type: "contains", value: "EXPLAIN" }
+          ]
+        },
+        json: {
+          tools: [],
+          prompt: "Return a JSON object with keys summary, severity, issues, and approved reviewing this snippet: db.query(`SELECT * FROM users WHERE id = ${req.params.id}`).",
+          assertions: [
+            { type: "json_valid", requiredKeys: ["summary", "severity", "issues", "approved"] }
+          ]
+        },
+        grounding: {
+          tools: ["web_search", "x_search"],
+          prompt: "Summarize xAI's /v1/responses endpoint and list the native server-side tools available for Grok 4 developers.",
+          assertions: [
+            { type: "contains", value: "/v1/responses" },
+            { type: "contains", value: "web_search" }
+          ]
+        }
+      };
+
+      const ENDPOINTS = {
+        global: "https://api.x.ai/v1",
+        us: "https://us.api.x.ai/v1"
+      };
+
+      const MODEL_RATES = {
+        "grok-4.7": { inPer1M: 3.0, outPer1M: 15.0, baseLatency: 920 },
+        "grok-4.6": { inPer1M: 1.5, outPer1M: 7.5, baseLatency: 540 },
+        "grok-4.5": { inPer1M: 0.8, outPer1M: 4.0, baseLatency: 390 }
+      };
+
+      let hasLocalApi = false;
+      let activeSnippetLang = "curl";
+      let currentAssertions = PRESETS.coding.assertions;
+
+      const el = {
+        envStatusText: document.getElementById("envStatusText"),
+        errorBanner: document.getElementById("errorBanner"),
+        presetSelect: document.getElementById("presetSelect"),
+        promptInput: document.getElementById("promptInput"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        runDemoBtn: document.getElementById("runDemoBtn"),
+        runLiveBtn: document.getElementById("runLiveBtn"),
+        snippetBox: document.getElementById("snippetBox"),
+        copySnippetBtn: document.getElementById("copySnippetBtn"),
+        chartBox: document.getElementById("chartBox"),
+        resultsGrid: document.getElementById("resultsGrid")
+      };
+
+      function getSelectedModels() {
+        return Array.from(document.querySelectorAll('#modelSelector input[type="checkbox"]:checked')).map((c) => c.value);
+      }
+
+      function getSelectedRegion() {
+        const checked = document.querySelector('#regionSelector input[type="radio"]:checked');
+        return checked ? checked.value : "global";
+      }
+
+      function getSelectedTools() {
+        return Array.from(document.querySelectorAll('#toolSelector input[type="checkbox"]:checked')).map((c) => c.value);
+      }
+
+      function syncPillStyles() {
+        document.querySelectorAll(".toggle-pill").forEach((pill) => {
+          const input = pill.querySelector("input");
+          pill.classList.toggle("active", Boolean(input && input.checked));
+        });
+      }
+
+      function showError(msg) {
+        if (!msg) {
+          el.errorBanner.style.display = "none";
+          el.errorBanner.textContent = "";
+          return;
+        }
+        el.errorBanner.textContent = msg;
+        el.errorBanner.style.display = "block";
+      }
+
+      function updateSnippet() {
+        const models = getSelectedModels();
+        const model = models[0] || "grok-4.7";
+        const region = getSelectedRegion();
+        const tools = getSelectedTools();
+        const prompt = el.promptInput.value.trim() || "Explain Grok Responses API.";
+        const baseUrl = ENDPOINTS[region];
+        const payload = {
+          model,
+          input: prompt
+        };
+        if (tools.length > 0) {
+          payload.tools = tools.map((t) => ({ type: t }));
+        }
+
+        if (activeSnippetLang === "curl") {
+          el.snippetBox.textContent = [
+            `curl -X POST "${baseUrl}/responses" \\`,
+            `  -H "Authorization: Bearer $XAI_API_KEY" \\`,
+            `  -H "Content-Type: application/json" \\`,
+            `  -d '${JSON.stringify(payload, null, 2)}'`
+          ].join("\n");
+        } else if (activeSnippetLang === "python") {
+          const toolLine = tools.length ? `    tools=${JSON.stringify(payload.tools)},\n` : "";
+          el.snippetBox.textContent = [
+            "import os",
+            "from openai import OpenAI",
+            "",
+            "client = OpenAI(",
+            '    api_key=os.getenv("XAI_API_KEY"),',
+            `    base_url="${baseUrl}",`,
+            ")",
+            "",
+            "response = client.responses.create(",
+            `    model="${model}",`,
+            toolLine + `    input=${JSON.stringify(prompt)},`,
+            ")",
+            "print(response.output_text)"
+          ].join("\n");
+        } else {
+          el.snippetBox.textContent = [
+            `const res = await fetch("${baseUrl}/responses", {`,
+            '  method: "POST",',
+            "  headers: {",
+            '    "Content-Type": "application/json",',
+            '    Authorization: `Bearer ${process.env.XAI_API_KEY}`',
+            "  },",
+            `  body: JSON.stringify(${JSON.stringify(payload, null, 2)})`,
+            "});",
+            "const data = await res.json();",
+            "console.log(data.output_text);"
+          ].join("\n");
+        }
+      }
+
+      function evaluateClientAssertions(text, assertions) {
+        return (assertions || []).map((a) => {
+          if (a.type === "contains") {
+            const ok = text.toLowerCase().includes(String(a.value).toLowerCase());
+            return { type: a.type, passed: ok, detail: ok ? `Contains "${a.value}"` : `Missing "${a.value}"` };
+          }
+          if (a.type === "regex") {
+            const ok = new RegExp(a.pattern, a.flags || "i").test(text);
+            return { type: a.type, passed: ok, detail: ok ? `Matched /${a.pattern}/` : `No match /${a.pattern}/` };
+          }
+          if (a.type === "json_valid") {
+            try {
+              const parsed = JSON.parse(text);
+              const req = a.requiredKeys || [];
+              const missing = req.filter((k) => !(k in parsed));
+              const ok = missing.length === 0;
+              return { type: a.type, passed: ok, detail: ok ? "Valid JSON" : `Missing: ${missing.join(", ")}` };
+            } catch {
+              return { type: a.type, passed: false, detail: "Invalid JSON" };
+            }
+          }
+          return { type: a.type, passed: true, detail: "OK" };
+        });
+      }
+
+      function generateBrowserDemoRuns(models, region, tools, prompt, assertions) {
+        const lower = prompt.toLowerCase();
+        return models.map((model, idx) => {
+          const meta = MODEL_RATES[model] || MODEL_RATES["grok-4.6"];
+          const latencyMs = meta.baseLatency + tools.length * 110 + (region === "us" ? 25 : 0) + idx * 15;
+          let output = "";
+          if (lower.includes("json")) {
+            output = JSON.stringify({
+              summary: `${model} identified SQL injection in template literal query.`,
+              severity: model === "grok-4.5" ? "medium" : "high",
+              issues: [{ line: 1, category: "security", fix: "Use parameterized query bindings." }],
+              approved: false
+            }, null, 2);
+          } else if (lower.includes("rate limiter") || lower.includes("tokenbucket")) {
+            output = [
+              `// ${model} (${region})`,
+              "export class TokenBucketRateLimiter {",
+              "  private tokens: number;",
+              "  constructor(private readonly capacity: number, private readonly refillPerSecond: number) {",
+              "    this.tokens = capacity;",
+              "  }",
+              "  allow(cost = 1): boolean {",
+              "    if (this.tokens < cost) return false;",
+              "    this.tokens -= cost;",
+              "    return true;",
+              "  }",
+              "}"
+            ].join("\n");
+          } else if (lower.includes("postgres") || lower.includes("create index")) {
+            output = [
+              `### PostgreSQL Diagnosis (${model})`,
+              "CREATE INDEX CONCURRENTLY idx_orders_tenant_status_created",
+              "  ON orders (tenant_id, status, created_at DESC);",
+              "-- Verify with EXPLAIN (ANALYZE, BUFFERS)"
+            ].join("\n");
+          } else {
+            output = [
+              `### ${model} [${tools.length ? tools.join(", ") : "responses"}]`,
+              "Endpoint: POST /v1/responses",
+              "Supports native web_search, x_search, and code_interpreter server tools."
+            ].join("\n");
+          }
+
+          const inputTokens = Math.max(24, Math.ceil(prompt.length / 4) + tools.length * 16);
+          const outputTokens = Math.max(32, Math.ceil(output.length / 3.6));
+          const reasoningTokens = model === "grok-4.7" ? Math.round(outputTokens * 0.45) : model === "grok-4.6" ? Math.round(outputTokens * 0.2) : 0;
+          const totalTokens = inputTokens + outputTokens + reasoningTokens;
+          const mult = region === "us" ? 1.1 : 1.0;
+          const estimatedCostUsd = Number((((inputTokens / 1e6) * meta.inPer1M + (outputTokens / 1e6) * meta.outPer1M) * mult).toFixed(6));
+          const evalResults = evaluateClientAssertions(output, assertions);
+          return {
+            model,
+            latencyMs,
+            output,
+            usage: { inputTokens, outputTokens, reasoningTokens, totalTokens },
+            estimatedCostUsd,
+            passed: evalResults.every((r) => r.passed),
+            assertions: evalResults,
+            demo: true,
+            error: null
+          };
+        });
+      }
+
+      function renderResults(runs) {
+        const maxLatency = Math.max(1, ...runs.map((r) => r.latencyMs || 1));
+        el.chartBox.innerHTML = runs.map((r) => {
+          const pct = Math.max(6, Math.round(((r.latencyMs || 0) / maxLatency) * 100));
+          return `
+            <div class="bar-row">
+              <strong>${escapeHtml(r.model)}</strong>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <div class="bar-meta">${r.latencyMs} ms · ${r.usage.totalTokens} tok · $${(r.estimatedCostUsd || 0).toFixed(5)}</div>
+            </div>
+          `;
+        }).join("");
+
+        el.resultsGrid.innerHTML = runs.map((r) => {
+          const statusClass = r.error ? "badge-fail" : r.passed ? "badge-pass" : "badge-fail";
+          const statusLabel = r.error ? "ERROR" : r.passed ? "PASS" : "FAIL";
+          const assertionsHtml = (r.assertions || []).map((a) => `
+            <span class="badge ${a.passed ? "badge-pass" : "badge-fail"}">${a.passed ? "✓" : "✕"} ${escapeHtml(a.type)}</span>
+          `).join("");
+
+          return `
+            <article class="card">
+              <div class="card-head">
+                <span class="model-name">${escapeHtml(r.model)}</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <span class="badge badge-demo">${r.demo ? "DEMO" : "LIVE"}</span>
+                  <span class="badge ${statusClass}">${statusLabel}</span>
+                </div>
+              </div>
+              <div class="telemetry">
+                <div><span>Latency</span>${r.latencyMs} ms</div>
+                <div><span>Tokens</span>${r.usage.totalTokens} (${r.usage.inputTokens}/${r.usage.outputTokens})</div>
+                <div><span>Est. Cost</span>$${(r.estimatedCostUsd || 0).toFixed(5)}</div>
+              </div>
+              ${assertionsHtml ? `<div class="assertions-list">${assertionsHtml}</div>` : ""}
+              <pre class="output-pre">${escapeHtml(r.error ? r.error : r.output)}</pre>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function executeRun(isDemo) {
+        showError("");
+        const models = getSelectedModels();
+        if (models.length === 0) {
+          showError("Select at least one Grok model.");
+          return;
+        }
+        const region = getSelectedRegion();
+        const tools = getSelectedTools();
+        const prompt = el.promptInput.value.trim();
+        if (!prompt) {
+          showError("Please enter a prompt.");
+          return;
+        }
+        const apiKey = el.apiKeyInput.value.trim();
+
+        el.runDemoBtn.disabled = true;
+        el.runLiveBtn.disabled = true;
+
+        try {
+          if (hasLocalApi) {
+            const res = await fetch("/api/compare", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                prompt,
+                models,
+                region,
+                tools,
+                assertions: currentAssertions,
+                demo: isDemo,
+                apiKey
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Request failed");
+            renderResults(data.runs || []);
+            return;
+          }
+
+          if (isDemo) {
+            const runs = generateBrowserDemoRuns(models, region, tools, prompt, currentAssertions);
+            renderResults(runs);
+            return;
+          }
+
+          if (!apiKey) {
+            throw new Error("Enter XAI_API_KEY above to run live browser requests, or click Run Demo Benchmark.");
+          }
+
+          const baseUrl = ENDPOINTS[region];
+          const runs = await Promise.all(models.map(async (model) => {
+            const payload = { model, input: prompt };
+            if (tools.length) payload.tools = tools.map((t) => ({ type: t }));
+            const t0 = performance.now();
+            const res = await fetch(`${baseUrl}/responses`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${apiKey}`
+              },
+              body: JSON.stringify(payload)
+            });
+            const latencyMs = Math.round(performance.now() - t0);
+            const data = await res.json();
+            if (!res.ok) {
+              return {
+                model,
+                latencyMs,
+                output: "",
+                usage: { inputTokens: 0, outputTokens: 0, reasoningTokens: 0, totalTokens: 0 },
+                estimatedCostUsd: 0,
+                passed: false,
+                assertions: [],
+                demo: false,
+                error: data?.error?.message || `HTTP ${res.status}`
+              };
+            }
+            const output = data.output_text || "";
+            const inTok = data.usage?.input_tokens || 0;
+            const outTok = data.usage?.output_tokens || 0;
+            const evalResults = evaluateClientAssertions(output, currentAssertions);
+            return {
+              model,
+              latencyMs,
+              output,
+              usage: { inputTokens: inTok, outputTokens: outTok, reasoningTokens: 0, totalTokens: data.usage?.total_tokens || inTok + outTok },
+              estimatedCostUsd: 0,
+              passed: evalResults.every((a) => a.passed),
+              assertions: evalResults,
+              demo: false,
+              error: null
+            };
+          }));
+          renderResults(runs);
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          el.runDemoBtn.disabled = false;
+          el.runLiveBtn.disabled = false;
+        }
+      }
+
+      async function detectRuntime() {
+        try {
+          const res = await fetch("/api/presets");
+          if (res.ok) {
+            const info = await res.json();
+            hasLocalApi = true;
+            el.envStatusText.textContent = info.hasEnvApiKey
+              ? "Local Server · XAI_API_KEY detected"
+              : "Local Server · Demo ready";
+            return;
+          }
+        } catch {
+          // Static hosting (GitHub Pages / file)
+        }
+        hasLocalApi = false;
+        el.envStatusText.textContent = "Static Mode · Demo & Browser API";
+      }
+
+      el.presetSelect.addEventListener("change", () => {
+        const preset = PRESETS[el.presetSelect.value] || PRESETS.coding;
+        el.promptInput.value = preset.prompt;
+        currentAssertions = preset.assertions;
+        document.querySelectorAll('#toolSelector input[type="checkbox"]').forEach((cb) => {
+          cb.checked = preset.tools.includes(cb.value);
+        });
+        syncPillStyles();
+        updateSnippet();
+      });
+
+      document.querySelectorAll(".toggle-pill input").forEach((input) => {
+        input.addEventListener("change", () => {
+          syncPillStyles();
+          updateSnippet();
+        });
+      });
+
+      el.promptInput.addEventListener("input", updateSnippet);
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeSnippetLang = btn.dataset.lang;
+          updateSnippet();
+        });
+      });
+
+      el.copySnippetBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(el.snippetBox.textContent);
+          el.copySnippetBtn.textContent = "Copied!";
+          setTimeout(() => { el.copySnippetBtn.textContent = "Copy"; }, 1200);
+        } catch {
+          el.copySnippetBtn.textContent = "Select & Copy";
+        }
+      });
+
+      el.runDemoBtn.addEventListener("click", () => executeRun(true));
+      el.runLiveBtn.addEventListener("click", () => executeRun(false));
+
+      el.promptInput.value = PRESETS.coding.prompt;
+      syncPillStyles();
+      updateSnippet();
+      detectRuntime().then(() => executeRun(true));
+    })();
+  </script>
+</body>
+</html>
