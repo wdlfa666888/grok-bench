@@ -1,0 +1,29 @@
+{
+  "name": "Grok Grounding & Server Tools Suite",
+  "description": "Benchmarks xAI Responses API server-side tools (web_search, x_search, code_interpreter).",
+  "region": "global",
+  "models": ["grok-4.7", "grok-4.6"],
+  "cases": [
+    {
+      "id": "xai-responses-grounding",
+      "name": "Web & X Search Grounding",
+      "tools": ["web_search", "x_search"],
+      "input": "Summarize xAI's /v1/responses endpoint and list the native server-side tools available for Grok 4 developers.",
+      "assertions": [
+        { "type": "contains", "value": "/v1/responses" },
+        { "type": "contains", "value": "web_search" },
+        { "type": "contains", "value": "x_search" }
+      ]
+    },
+    {
+      "id": "code-interpreter-median",
+      "name": "Code Interpreter Latency Median",
+      "tools": ["code_interpreter"],
+      "input": "Use code_interpreter to calculate the median latency of [390, 540, 920, 610, 480] ms.",
+      "assertions": [
+        { "type": "contains", "value": "540" },
+        { "type": "min_length", "value": 40 }
+      ]
+    }
+  ]
+}

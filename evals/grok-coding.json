@@ -1,0 +1,40 @@
+{
+  "name": "Grok Coding & Structured Output Benchmark",
+  "description": "Evaluates TypeScript implementation quality, PostgreSQL query optimization, and strict JSON schema adherence across Grok 4 models.",
+  "region": "global",
+  "models": ["grok-4.7", "grok-4.6", "grok-4.5"],
+  "cases": [
+    {
+      "id": "ts-rate-limiter",
+      "name": "TypeScript Token-Bucket Rate Limiter",
+      "input": "Write a TypeScript TokenBucketRateLimiter class with capacity, refillPerSecond, and an allow(cost = 1) method.",
+      "assertions": [
+        { "type": "contains", "value": "TokenBucketRateLimiter" },
+        { "type": "regex", "pattern": "allow\\s*\\(" },
+        { "type": "max_latency_ms", "value": 5000 }
+      ]
+    },
+    {
+      "id": "pg-index-diagnosis",
+      "name": "PostgreSQL Composite Index Diagnosis",
+      "input": "Diagnose why SELECT * FROM orders WHERE tenant_id = $1 AND status = 'open' ORDER BY created_at DESC LIMIT 50 is slow in PostgreSQL and provide the CREATE INDEX statement.",
+      "assertions": [
+        { "type": "contains", "value": "CREATE INDEX" },
+        { "type": "contains", "value": "EXPLAIN" },
+        { "type": "min_length", "value": 80 }
+      ]
+    },
+    {
+      "id": "json-security-review",
+      "name": "Structured JSON Code Review",
+      "input": "Return a JSON object with keys summary, severity, issues, and approved reviewing this snippet: db.query(`SELECT * FROM users WHERE id = ${req.params.id}`).",
+      "assertions": [
+        {
+          "type": "json_valid",
+          "requiredKeys": ["summary", "severity", "issues", "approved"]
+        },
+        { "type": "max_latency_ms", "value": 5000 }
+      ]
+    }
+  ]
+}
