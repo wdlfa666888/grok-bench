@@ -1,0 +1,30 @@
+{
+  "name": "grok-bench",
+  "version": "0.1.0",
+  "description": "Zero-dependency evaluation, grounding, and MCP benchmark workbench for xAI Grok 4 Responses API",
+  "type": "module",
+  "license": "MIT",
+  "author": "wdlfa666888",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "grok-bench": "./bin/grok-bench.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node bin/grok-bench.mjs run evals/grok-coding.json --demo",
+    "ui": "node bin/grok-bench.mjs ui",
+    "mcp": "node bin/grok-bench.mjs mcp"
+  },
+  "keywords": [
+    "xai",
+    "grok",
+    "grok-4",
+    "responses-api",
+    "benchmark",
+    "eval",
+    "mcp",
+    "cli"
+  ]
+}
